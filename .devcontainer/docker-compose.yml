@@ -1,0 +1,10 @@
+services:
+  dev:
+    image: anonymous-image:latest
+    env_file: .env
+    ports:
+      - 8787:8888
+    environment:
+      - ENABLE_JUPYTER=yes
+      - JUPYTER_PASS=anonymous-password
+      - KEEP_CONTAINER=yes

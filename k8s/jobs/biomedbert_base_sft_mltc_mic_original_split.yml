@@ -1,0 +1,68 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: biomedbert-base-uncased-abstract-sft-mltc-mic
+  namespace: anonymous-user-namespace
+spec:
+  ttlSecondsAfterFinished: 60
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: biomedbert-base-uncased-abstract-sft-mltc-mic
+    spec:
+      containers:
+        - name: biomedbert-base-uncased-abstract-sft-mltc-mic-container
+          image: anonymous-image:latest
+          workingDir: /home/anonymous-user
+          resources:
+            requests:
+              nvidia.com/gpu: "2"
+              memory: "32Gi"
+              cpu: "8000m"
+            limits:
+              nvidia.com/gpu: "2"
+              memory: "64Gi"
+              cpu: "16000m"
+          volumeMounts:
+            - name: anonymous-user-pv
+              mountPath: /home/anonymous-user
+          env:
+            - name: RUN_PYTHON_SCRIPT
+              value: "yes"
+            - name: PYTHON_SCRIPT_PATH
+              value: "/home/anonymous-user/Projects/redacted-text-utility/src/training_scripts/mltc/custom/biomedbert_base_mic_original_split.py"
+            - name: FLAIR_CACHE_ROOT
+              value: /home/anonymous-user/.flair
+            - name: HF_HOME
+              value: /home/anonymous-user/.cache/huggingface
+            - name: MODEL_CHECKPOINTS_ROOT_DIR
+              value: /home/anonymous-user/model-checkpoints
+            - name: DATA_FOLD_K_VALUE
+              value: "1"
+            - name: USE_MULTI_GPU
+              value: "1"
+            - name: LOG_TO_WANDB
+              value: "1"
+            - name: WANDB_ENTITY
+              value: anonymous-user
+            - name: TRANSFORMER_MODEL_NAME
+              value: microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract
+            - name: LEARNING_RATE
+              value: "5e-5"
+            - name: MAX_EPOCHS
+              value: "25"
+            - name: MINI_BATCH_SIZE
+              value: "8"
+            - name: WANDB_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: wandb-secret-anonymous-user
+                  key: wandb_api_key
+      restartPolicy: Never
+      volumes:
+        - name: anonymous-user-pv
+          persistentVolumeClaim:
+            claimName: anonymous-user-pvc
+      nodeSelector:
+        gpu: a100

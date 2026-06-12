@@ -1,0 +1,45 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: collect-named-entities-echr
+  namespace: anonymous-user-namespace
+spec:
+  ttlSecondsAfterFinished: 60
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: collect-named-entities-echr
+    spec:
+      containers:
+        - name: collect-named-entities-echr-container
+          image: anonymous-image:latest
+          workingDir: /home/anonymous-user
+          resources:
+            requests:
+              nvidia.com/gpu: "1"
+              memory: "16Gi"
+              cpu: "16000m"
+            limits:
+              nvidia.com/gpu: "1"
+              memory: "32Gi"
+              cpu: "32000m"
+          volumeMounts:
+            - name: anonymous-user-pv
+              mountPath: /home/anonymous-user
+          env:
+            - name: RUN_PYTHON_SCRIPT
+              value: "yes"
+            - name: PYTHON_SCRIPT_PATH
+              value: "/home/anonymous-user/Projects/redacted-text-utility/src/main.py"
+            - name: FLAIR_CACHE_ROOT
+              value: /home/anonymous-user/.flair
+            - name: HF_HOME
+              value: /home/anonymous-user/.cache/huggingface
+      restartPolicy: Never
+      volumes:
+        - name: anonymous-user-pv
+          persistentVolumeClaim:
+            claimName: anonymous-user-pvc
+      nodeSelector:
+        gpu: a100
